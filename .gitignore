@@ -1,0 +1,23 @@
+# Modelo real de mensagem e material do banco (ficam só neste computador)
+modelo_mensagem.txt
+assets/
+
+# Planilhas reais: nunca vão para o repositório
+*.xls
+*.xlsx
+# ...exceto as planilhas fictícias usadas nos testes
+!tests/dados/*.xls
+!tests/dados/*.xlsx
+
+# Ambiente virtual
+.venv32/
+.venv/
+
+# Arquivos gerados automaticamente
+build/
+dist/
+__pycache__/
+.pytest_cache/
+
+# Pasta de saídas do Claude
+Claude outputs/
