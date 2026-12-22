@@ -17,6 +17,7 @@ from services.mensagem_service import (
 )
 from services.modelo_service import carregar_modelo, salvar_modelo, caminho_modelo
 from services.envio_service import link_whatsapp, link_email
+from services.configuracao_service import carregar_configuracao, salvar_configuracao
 from controller.cliente_controller import buscar_clientes, rotulo_cliente
 
 
@@ -62,6 +63,7 @@ def criar_janela():
             clientes = carregar_planilha(caminho_atual)
         except Exception as erro:
             clientes = None
+            planilha_atual.set("Nenhuma planilha carregada")
             status.set("Não foi possível carregar a planilha.")
             messagebox.showerror(
                 "Erro",
@@ -72,6 +74,7 @@ def criar_janela():
 
         if not clientes:
             clientes = None
+            planilha_atual.set("Nenhuma planilha carregada")
             status.set("Nenhum cliente encontrado.")
             messagebox.showwarning(
                 "Aviso",
@@ -84,13 +87,31 @@ def criar_janela():
         combo_resultados["values"] = []
         combo_resultados.set("")
 
-        status.set(f"Planilha carregada • {len(clientes)} clientes")
+        planilha_atual.set(f"Planilha atual: {os.path.basename(caminho_atual)}")
+        status.set(f"Planilha carregada • {len(clientes)} clientes encontrados")
 
-        messagebox.showinfo(
-            "Sucesso",
-            f"Planilha carregada!\nClientes encontrados: {len(clientes)}",
-            parent=janela
-        )
+        # Lembra esta planilha para a próxima vez que o programa abrir.
+        try:
+            configuracao = carregar_configuracao()
+            configuracao["ultima_planilha"] = caminho_atual
+            salvar_configuracao(configuracao)
+        except OSError:
+            pass
+
+    def carregar_ultima_planilha():
+        ultima = carregar_configuracao().get("ultima_planilha", "")
+
+        if not ultima:
+            return
+
+        if not os.path.exists(ultima):
+            status.set(
+                f"A última planilha usada não foi encontrada: {os.path.basename(ultima)}"
+            )
+            return
+
+        caminho_arquivo.set(ultima)
+        disparar_processamento()
 
     def buscar_cliente_na_interface():
         nonlocal resultados
@@ -244,9 +265,24 @@ def criar_janela():
             janela_mensagem.clipboard_append(conteudo)
             janela_mensagem.update()
 
+        agendamento_copiar = None
+
+        def restaurar_botao_copiar():
+            nonlocal agendamento_copiar
+            agendamento_copiar = None
+            botao_copiar.configure(text="Copiar mensagem")
+
         def copiar_mensagem():
+            nonlocal agendamento_copiar
             copiar_para_area_de_transferencia(texto_atual())
-            status_mensagem.set("Mensagem copiada para a área de transferência.")
+            botao_copiar.configure(text="Copiado!")
+
+            # Cancela a volta agendada por um clique anterior e conta
+            # os 2 segundos de novo a partir deste clique.
+            if agendamento_copiar is not None:
+                janela_mensagem.after_cancel(agendamento_copiar)
+
+            agendamento_copiar = janela_mensagem.after(2000, restaurar_botao_copiar)
 
         def abrir_whatsapp():
             link = link_whatsapp(resultado.telefone, texto_atual())
@@ -295,12 +331,14 @@ def criar_janela():
         botoes = ttk.Frame(rodape)
         botoes.pack(fill="x")
 
-        ttk.Button(
+        botao_copiar = ttk.Button(
             botoes,
             text="Copiar mensagem",
             style="Destaque.TButton",
+            width=16,  # largura fixa: não muda quando vira "Copiado!"
             command=copiar_mensagem
-        ).pack(side="right")
+        )
+        botao_copiar.pack(side="right")
 
         ttk.Button(
             botoes,
@@ -522,8 +560,8 @@ def criar_janela():
 
     janela = tk.Tk()
     janela.title("Gerador de Cobranças")
-    janela.geometry("600x560")
-    janela.minsize(540, 560)
+    janela.geometry("600x590")
+    janela.minsize(540, 590)
     janela.resizable(True, True)
     janela.configure(bg="#f4f6f8")
 
@@ -556,6 +594,12 @@ def criar_janela():
         "Aviso.TLabel",
         font=("Segoe UI", 10, "bold"),
         foreground="#b42318",
+        background="#ffffff"
+    )
+    estilo.configure(
+        "Atual.TLabel",
+        font=("Segoe UI", 10, "bold"),
+        foreground="#1e7b45",
         background="#ffffff"
     )
     estilo.configure(
@@ -598,6 +642,7 @@ def criar_janela():
     )
 
     caminho_arquivo = tk.StringVar()
+    planilha_atual = tk.StringVar(value="Nenhuma planilha carregada")
     status = tk.StringVar(value="Nenhuma planilha carregada.")
 
     # Área principal
@@ -624,6 +669,12 @@ def criar_janela():
         padding=12
     )
     quadro_planilha.pack(fill="x", pady=(0, 12))
+
+    ttk.Label(
+        quadro_planilha,
+        textvariable=planilha_atual,
+        style="Atual.TLabel"
+    ).pack(anchor="w", pady=(0, 8))
 
     linha_arquivo = ttk.Frame(quadro_planilha)
     linha_arquivo.pack(fill="x")
@@ -704,5 +755,8 @@ def criar_janela():
         textvariable=status,
         style="Subtitulo.TLabel"
     ).pack(anchor="w", pady=(2, 0))
+
+    # Abre já com a última planilha usada, se ela ainda existir.
+    janela.after(0, carregar_ultima_planilha)
 
     janela.mainloop()

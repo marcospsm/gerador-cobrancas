@@ -1,5 +1,6 @@
 # Modelo real de mensagem e material do banco (ficam só neste computador)
 modelo_mensagem.txt
+configuracao.json
 assets/
 
 # Planilhas reais: nunca vão para o repositório
