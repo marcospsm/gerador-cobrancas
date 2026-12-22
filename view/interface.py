@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import os
 import re
+import webbrowser
 
 from services.planilha_service import carregar_planilha
 from services.mensagem_service import (
@@ -15,6 +16,7 @@ from services.mensagem_service import (
     MASCARAS,
 )
 from services.modelo_service import carregar_modelo, salvar_modelo, caminho_modelo
+from services.envio_service import link_whatsapp, link_email
 from controller.cliente_controller import buscar_clientes, rotulo_cliente
 
 
@@ -167,8 +169,8 @@ def criar_janela():
 
         janela_mensagem = tk.Toplevel(janela)
         janela_mensagem.title("Mensagem de cobrança")
-        janela_mensagem.geometry("600x650")
-        janela_mensagem.minsize(450, 400)
+        janela_mensagem.geometry("640x650")
+        janela_mensagem.minsize(560, 400)
         janela_mensagem.configure(bg="#f4f6f8")
 
         cabecalho = ttk.Frame(
@@ -205,6 +207,7 @@ def criar_janela():
 
         texto = tk.Text(
             area_texto,
+            height=16,
             wrap="word",
             font=("Segoe UI", 10),
             padx=12,
@@ -230,31 +233,86 @@ def criar_janela():
         # O texto inicial não entra no histórico do Ctrl+Z.
         texto.edit_reset()
 
-        def copiar_mensagem():
+        status_mensagem = tk.StringVar(value="")
+
+        def texto_atual():
+            # Usa o que está na tela, com as edições feitas pela pessoa.
+            return texto.get("1.0", "end-1c")
+
+        def copiar_para_area_de_transferencia(conteudo):
             janela_mensagem.clipboard_clear()
-            janela_mensagem.clipboard_append(
-                texto.get("1.0", "end-1c")
-            )
+            janela_mensagem.clipboard_append(conteudo)
             janela_mensagem.update()
 
-            messagebox.showinfo(
-                "Copiado",
-                "Mensagem copiada para a área de transferência.",
-                parent=janela_mensagem
-            )
+        def copiar_mensagem():
+            copiar_para_area_de_transferencia(texto_atual())
+            status_mensagem.set("Mensagem copiada para a área de transferência.")
+
+        def abrir_whatsapp():
+            link = link_whatsapp(resultado.telefone, texto_atual())
+
+            if not link:
+                status_mensagem.set(
+                    "Telefone ausente ou em formato desconhecido. "
+                    "Use Copiar mensagem e envie manualmente."
+                )
+                return
+
+            webbrowser.open(link)
+            status_mensagem.set("Abrindo o WhatsApp. Confira a conversa e envie por lá.")
+
+        def abrir_email():
+            link = link_email(texto_atual())
+
+            # O Windows não abre links "mailto:" muito longos.
+            # Nesse caso, a mensagem vai para a área de transferência.
+            if len(link) > 2000:
+                copiar_para_area_de_transferencia(texto_atual())
+                webbrowser.open(link_email(""))
+                status_mensagem.set(
+                    "Mensagem longa: ela foi copiada. Cole no corpo do e-mail."
+                )
+                return
+
+            webbrowser.open(link)
+            status_mensagem.set("Abrindo o programa de e-mail. Preencha o destinatário e envie.")
 
         rodape = ttk.Frame(
             janela_mensagem,
             padding=(18, 0, 18, 16)
         )
-        rodape.pack(fill="x")
+        # Empacotado antes da área de texto, para os botões
+        # nunca serem espremidos quando a janela for menor.
+        rodape.pack(side="bottom", fill="x", before=area_texto)
+
+        ttk.Label(
+            rodape,
+            textvariable=status_mensagem,
+            style="Subtitulo.TLabel",
+            wraplength=600
+        ).pack(anchor="w", pady=(0, 8))
+
+        botoes = ttk.Frame(rodape)
+        botoes.pack(fill="x")
 
         ttk.Button(
-            rodape,
+            botoes,
             text="Copiar mensagem",
             style="Destaque.TButton",
             command=copiar_mensagem
         ).pack(side="right")
+
+        ttk.Button(
+            botoes,
+            text="Abrir no WhatsApp",
+            command=abrir_whatsapp
+        ).pack(side="right", padx=(0, 8))
+
+        ttk.Button(
+            botoes,
+            text="Abrir no e-mail",
+            command=abrir_email
+        ).pack(side="right", padx=(0, 8))
 
         texto.focus_set()
 
