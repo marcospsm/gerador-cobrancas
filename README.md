@@ -15,10 +15,10 @@ O texto da mensagem não fica no código: é um **modelo editável no próprio a
 - Mensagem montada a partir de um modelo editável, com variáveis e filtros (veja abaixo).
 - Editor de modelo com botões que inserem as variáveis e destaque das tags: válidas em azul, desconhecidas em vermelho.
 - Máscara de CPF (`12*.***.***-62`) e de telefone (`(11) *****-5678`).
-- Botões para abrir a mensagem no **WhatsApp**, já na conversa com o cliente, e no **e-mail**. O programa só abre a conversa preenchida: a pessoa confere e aperta Enviar.
+- Botões para abrir a mensagem no **WhatsApp**, já na conversa com o cliente, e no **e-mail**, já com o e-mail do cliente como destinatário. O programa só abre a conversa preenchida: a pessoa confere e aperta Enviar.
 - Lembra a última planilha usada e a carrega sozinho ao abrir, mostrando qual planilha está carregada.
-- Gera a mensagem mesmo com dados problemáticos, mas mostra um aviso em vermelho (CPF inválido, cliente sem telefone).
-- Trata dados sujos comuns em planilhas: linhas vazias, espaços sobrando, números com `.0`, zeros à esquerda perdidos e telefone em branco na primeira linha do cliente.
+- Gera a mensagem mesmo com dados problemáticos, mas mostra um aviso em vermelho (CPF inválido, cliente sem telefone ou sem e-mail).
+- Trata dados sujos comuns em planilhas: linhas vazias, espaços sobrando, números com `.0`, zeros à esquerda perdidos e telefone ou e-mail em branco na primeira linha do cliente.
 
 ## Formato da planilha
 
@@ -31,6 +31,7 @@ O programa lê a **primeira aba**, a partir da **linha 2** (a linha 1 é o cabe�
 | C | CPF/CNPJ |
 | D | DDD |
 | E | Telefone |
+| F | E-mail |
 
 Há planilhas de exemplo, com dados 100% fictícios, em `tests/dados/`.
 
@@ -47,6 +48,7 @@ Variáveis disponíveis:
 | `{nome}` | nome completo |
 | `{cpf}` | CPF (só dígitos) |
 | `{telefone}` | telefone |
+| `{email}` | e-mail |
 | `{contratos}` | contratos do cliente, um por linha |
 
 Filtros, escritos depois de uma barra vertical:
@@ -65,7 +67,7 @@ O filtro `mascara` escolhe a máscara pelo nome da variável, porque um CPF e um
 Na janela da mensagem, ao lado de **Copiar mensagem**:
 
 - **Abrir no WhatsApp** monta um link `https://wa.me/` com o número do cliente (com o código do Brasil, `55`) e o texto da mensagem. Se o telefone estiver vazio ou num formato desconhecido, o programa avisa em vez de abrir uma conversa com o número errado.
-- **Abrir no e-mail** monta um link `mailto:` com a mensagem no corpo. A planilha não tem e-mail dos clientes, então o destinatário é preenchido pela pessoa.
+- **Abrir no e-mail** monta um link `mailto:` com o e-mail do cliente (coluna F) como destinatário e a mensagem no corpo. Se o cliente não tiver e-mail na planilha, o e-mail abre sem destinatário, para a pessoa preencher.
 
 Os dois usam o texto que está na tela, com as edições feitas antes do clique. Nada é enviado automaticamente.
 

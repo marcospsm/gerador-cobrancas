@@ -298,20 +298,27 @@ def criar_janela():
             status_mensagem.set("Abrindo o WhatsApp. Confira a conversa e envie por lá.")
 
         def abrir_email():
-            link = link_email(texto_atual())
+            destinatario = resultado.email
+            link = link_email(texto_atual(), destinatario=destinatario)
 
             # O Windows não abre links "mailto:" muito longos.
             # Nesse caso, a mensagem vai para a área de transferência.
             if len(link) > 2000:
                 copiar_para_area_de_transferencia(texto_atual())
-                webbrowser.open(link_email(""))
+                webbrowser.open(link_email("", destinatario=destinatario))
                 status_mensagem.set(
                     "Mensagem longa: ela foi copiada. Cole no corpo do e-mail."
                 )
                 return
 
             webbrowser.open(link)
-            status_mensagem.set("Abrindo o programa de e-mail. Preencha o destinatário e envie.")
+
+            if destinatario:
+                status_mensagem.set(f"Abrindo o e-mail para {destinatario}. Confira e envie.")
+            else:
+                status_mensagem.set(
+                    "Cliente sem e-mail na planilha: preencha o destinatário e envie."
+                )
 
         rodape = ttk.Frame(
             janela_mensagem,

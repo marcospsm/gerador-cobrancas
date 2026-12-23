@@ -26,8 +26,10 @@ def link_whatsapp(telefone, mensagem):
     return f"https://wa.me/{numero}?text={quote(mensagem, safe='')}"
 
 
-def link_email(mensagem, assunto="Aviso de pendência"):
+def link_email(mensagem, assunto="Aviso de pendência", destinatario=""):
     # Link "mailto:" que abre o programa de e-mail com o texto no corpo.
     # Programas de e-mail no Windows esperam a quebra de linha como \r\n.
     corpo = mensagem.replace("\r\n", "\n").replace("\n", "\r\n")
-    return f"mailto:?subject={quote(assunto, safe='')}&body={quote(corpo, safe='')}"
+    # O destinatário vem da coluna de e-mail; vazio, a pessoa digita.
+    para = quote(destinatario.strip(), safe="@")
+    return f"mailto:{para}?subject={quote(assunto, safe='')}&body={quote(corpo, safe='')}"

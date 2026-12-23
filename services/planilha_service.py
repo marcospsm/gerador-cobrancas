@@ -34,7 +34,7 @@ def criar_clientes(linhas):
     clientes_por_cpf = {}
     
     for dados_linha in linhas:
-        if not any(dados_linha[:5]):
+        if not any(dados_linha[:6]):
             continue
         
         contrato = dados_linha[0]
@@ -42,19 +42,20 @@ def criar_clientes(linhas):
         cpf_cnpj = normalizar_cpf(dados_linha[2])
         ddd = dados_linha[3]
         numero = dados_linha[4]
-
         telefone = formatar_telefone(ddd, numero)
+        email = limpar_valor(dados_linha[5]) if len(dados_linha) > 5 else ""
 
         # buscar por cpf
         if cpf_cnpj not in clientes_por_cpf:
-            cliente_novo = Cliente(nome, cpf_cnpj, telefone, contrato)
+            cliente_novo = Cliente(nome, cpf_cnpj, telefone, contrato, email)
             clientes_por_cpf[cpf_cnpj] = cliente_novo
         else:
             cliente_existente = clientes_por_cpf[cpf_cnpj]
             cliente_existente.adicionar_contrato(contrato)
             if not cliente_existente.telefone:
                 cliente_existente.telefone = telefone
-
+            if not cliente_existente.email:
+                cliente_existente.email = email
     clientes = list(clientes_por_cpf.values())
     
     return clientes

@@ -1,9 +1,10 @@
 class Cliente():
-    def __init__(self, nome, cpf, telefone, contratos):
+    def __init__(self, nome, cpf, telefone, contratos, email=""):
         self.nome = nome
         self.cpf = cpf
         self.telefone = telefone
         self.contratos = [contratos]
+        self.email = email
 
     def adicionar_contrato(self, novo_contrato):
         if novo_contrato not in self.contratos:

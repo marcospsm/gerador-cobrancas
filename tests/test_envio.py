@@ -31,3 +31,7 @@ def test_link_whatsapp_sem_telefone():
 
 def test_link_email_com_quebra_de_linha():
     assert link_email("Linha 1\nLinha 2", "Aviso") == "mailto:?subject=Aviso&body=Linha%201%0D%0ALinha%202"
+
+def test_link_email_com_destinatario():
+    link = link_email("Oi", "Aviso", "ana.teste@exemplo.com")
+    assert link == "mailto:ana.teste@exemplo.com?subject=Aviso&body=Oi"

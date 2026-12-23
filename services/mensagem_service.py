@@ -89,7 +89,7 @@ MASCARAS = {
     "telefone": mascarar_telefone,
 }
 
-VARIAVEIS = ["nome", "cpf", "telefone", "contratos"]
+VARIAVEIS = ["nome", "cpf", "telefone", "email", "contratos"]
 
 def tag_valida(tag):
     # separa a tag pelo "|"  ->  "nome|primeiro" vira ["nome", "primeiro"]
@@ -143,6 +143,7 @@ def gerar_mensagem(cliente, modelo=MODELO_PADRAO):
         "nome": cliente.nome,
         "cpf": cliente.cpf,
         "telefone": cliente.telefone,
+        "email": cliente.email,
         "contratos": "\n".join(str(contrato) for contrato in cliente.contratos),
     }
     return preencher_modelo(modelo, variaveis)
@@ -155,4 +156,7 @@ def verificar_problemas(cliente):
     # se o cliente NÃO tiver telefone, adicione "Cliente sem telefone."
     if not cliente.telefone:
         problemas.append("Cliente sem telefone.")
+    # se o cliente NÃO tiver e-mail, adicione "Cliente sem e-mail."
+    if not cliente.email:
+        problemas.append("Cliente sem e-mail.")
     return problemas
